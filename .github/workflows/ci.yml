@@ -1,0 +1,67 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: HTML, CSS ve bağlantılar
+    runs-on: ubuntu-latest
+    steps:
+      - name: Kodu al
+        uses: actions/checkout@v4
+
+      - name: Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: HTML doğrula
+        run: npx --yes html-validate@10 index.html
+
+      - name: CSS ve yerel medya
+        run: |
+          npm install --silent --prefix "$RUNNER_TEMP/css-check" css-tree@3
+          NODE_PATH="$RUNNER_TEMP/css-check/node_modules" node .github/scripts/check-site.cjs
+
+      - name: Kırık bağlantılar
+        uses: lycheeverse/lychee-action@v2
+        with:
+          lycheeVersion: v0.24.2
+          args: --config .lychee.toml index.html assets/projects-data.js
+          fail: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  deploy:
+    name: Canlı site
+    needs: check
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: gh-pages-publish
+      cancel-in-progress: false
+      queue: max
+    steps:
+      - name: Kodu al
+        uses: actions/checkout@v4
+
+      - name: Site dosyalarını hazırla
+        run: bash .github/scripts/prepare-site.sh
+
+      - name: gh-pages dalına yayınla
+        uses: JamesIves/github-pages-deploy-action@v4
+        with:
+          folder: _site
+          branch: gh-pages
+          # Açık pull request önizlemelerini silme.
+          clean-exclude: pr-preview/
+          force: false
+          commit-message: "Site yayını"

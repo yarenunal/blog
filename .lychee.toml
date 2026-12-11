@@ -1,0 +1,15 @@
+verbose = "info"
+no_progress = true
+max_retries = 3
+timeout = 20
+retry_wait_time = 2
+method = "get"
+include_fragments = "anchor-only"
+
+# Bot isteğini reddeden veya tarayıcı isteyen adresler.
+exclude = [
+  '^https://fonts\.(googleapis|gstatic)\.com',
+  '^https://([a-z0-9-]+\.)*linkedin\.com',
+  # Şablon dizgisi; gerçek bir video adresi değil.
+  '^https://www\.youtube\.com/embed/?$',
+]

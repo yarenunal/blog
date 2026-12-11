@@ -1,0 +1,39 @@
+name: Preview
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, closed]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+# Canlı yayınla aynı dala yazıldığı için aynı anda tek yayın çalışır.
+concurrency:
+  group: gh-pages-publish
+  cancel-in-progress: false
+  queue: max
+
+jobs:
+  preview:
+    name: Pull request önizlemesi
+    # Fork'tan gelen istekler bu depoya yazamaz; önizleme yalnızca aynı depodaki PR'larda.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - name: Kodu al
+        uses: actions/checkout@v4
+
+      - name: Site dosyalarını hazırla
+        if: github.event.action != 'closed'
+        run: bash .github/scripts/prepare-site.sh
+
+      - name: Önizlemeyi yayınla
+        uses: rossjrw/pr-preview-action@v1
+        with:
+          source-dir: _site
+          preview-branch: gh-pages
+          # Şema yazılmaz; action kendisi https:// ekler.
+          # Sonuç: https://yarenunal.github.io/blog/pr-preview/pr-<numara>/
+          pages-base-url: yarenunal.github.io/blog
+          qr-code: false
